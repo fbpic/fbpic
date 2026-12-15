@@ -482,12 +482,6 @@ class Simulation(object):
                 # were smoothed/corrected, and copy the data from the GPU.)
                 diag.write( self.iteration )
 
-            # Handle elementary processes at t = (n + 1/2)dt
-            # i.e. when the particles' velocity and position are synchronized
-            # (e.g. ionization, Compton scattering, ...)
-            for species in ptcl:
-                species.handle_elementary_processes( self.time + 0.5*dt )
-
             # If spin tracking is enabled, store the previous momenta
             for species in ptcl:
                 if species.spin_tracker is not None:
@@ -568,6 +562,12 @@ class Simulation(object):
             # - Update the fields in interpolation space
             #  (needed for the field gathering at the next iteration)
             self.exchange_and_damp_EB()
+
+            # Handle elementary processes at t = (n + 1/2)dt
+            # i.e. when the particles' velocity and position are synchronized
+            # (e.g. ionization, Compton scattering, ...)
+            for species in ptcl:
+                species.handle_elementary_processes( self.time + 0.5*dt )
 
             # Increment the global time and iteration
             self.time += dt
