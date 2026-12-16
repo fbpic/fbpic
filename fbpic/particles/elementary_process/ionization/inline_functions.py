@@ -54,7 +54,7 @@ def get_ionization_probability( E, gamma, prefactor, power, exp_prefactor ):
 # Copying functions
 # -----------------
 
-def copy_ionized_electrons_batch(
+def copy_and_push_ionized_electrons_batch(
     i_batch, batch_size, elec_old_Ntot, ion_Ntot,
     cumulative_n_ionized, ionized_from,
     i_level, store_electrons_per_level,
@@ -66,9 +66,10 @@ def copy_ionized_electrons_batch(
     ion_Ex, ion_Ey, ion_Ez, ion_Bx, ion_By, ion_Bz, dt ):
     """
     Create the new electrons by copying the properties (position, momentum,
-    etc) of the ions that they originate from.
+    etc) of the ions that they originate from and perform a half-step
+    momentum push, required to retian correct momentum.
 
-    Particles are handled by batch: this functions goes through one batch
+    Particles are handled by batch: this function goes through one batch
     of ion macroparticles and checks which macroparticles have been ionized
     during the present timestep (using the flag `ionized_from`, which
     is -1 if the ion is not ionized, and has the value of the original level
@@ -95,19 +96,17 @@ def copy_ionized_electrons_batch(
             create_electron = True
 
         if create_electron:
-            # Copy the ion data to the current electron_index
-
+            # Copy the ion coordinate data to the current electron_index
             elec_x[elec_index] = ion_x[ion_index]
             elec_y[elec_index] = ion_y[ion_index]
             elec_z[elec_index] = ion_z[ion_index]
-
             elec_w[elec_index] = ion_w[ion_index]
 
+            # make local copies of u, gamma^-1 and EB
             ux_i = ion_ux[ion_index]
             uy_i = ion_uy[ion_index]
             uz_i = ion_uz[ion_index]
             inv_gamma_i = ion_inv_gamma[ion_index]
-
             Ex = ion_Ex[ion_index]
             Ey = ion_Ey[ion_index]
             Ez = ion_Ez[ion_index]
@@ -115,7 +114,7 @@ def copy_ionized_electrons_batch(
             By = ion_By[ion_index]
             Bz = ion_Bz[ion_index]
 
-
+            # calculate field factors for pusher
             econst, bconst = 0.5*econst_dt*dt, 0.5*bconst_dt*dt
 
             # Get the magnetic rotation vector
@@ -138,7 +137,7 @@ def copy_ionized_electrons_batch(
             inv_gamma_f = math.sqrt(
                 2./( sigma + math.sqrt( sigma**2 + 4*(tau2 + utau**2 ) ) ) )
 
-            # Reuse the tau and utau arrays to save memory
+            # Get the rotation coefficients
             tx = inv_gamma_f*taux
             ty = inv_gamma_f*tauy
             tz = inv_gamma_f*tauz

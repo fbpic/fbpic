@@ -12,13 +12,13 @@ from fbpic.utils.cuda import compile_cupy
 from scipy.constants import c
 # Import inline functions
 from .inline_functions import get_ionization_probability, \
-    get_E_amplitude, copy_ionized_electrons_batch
+    get_E_amplitude, copy_and_push_ionized_electrons_batch
 # Compile the inline functions for GPU
 get_ionization_probability = cuda.jit( get_ionization_probability,
                                         device=True, inline=False )
 get_E_amplitude = cuda.jit( get_E_amplitude,
                             device=True, inline=False )
-copy_ionized_electrons_batch = cuda.jit( copy_ionized_electrons_batch,
+copy_and_push_ionized_electrons_batch = cuda.jit( copy_and_push_ionized_electrons_batch,
                                             device=True, inline=False )
 
 @compile_cupy
@@ -85,7 +85,7 @@ def ionize_ions_cuda( N_batch, batch_size, Ntot,
                 ionized_from[ip] = -1
 
 @compile_cupy
-def copy_ionized_electrons_cuda(
+def copy_and_push_ionized_electrons_cuda(
     N_batch, batch_size, elec_old_Ntot, ion_Ntot,
     cumulative_n_ionized, ionized_from,
     i_level, store_electrons_per_level,
@@ -97,12 +97,13 @@ def copy_ionized_electrons_cuda(
     ion_Ex, ion_Ey, ion_Ez, ion_Bx, ion_By, ion_Bz, dt ):
     """
     Create the new electrons by copying the properties (position, momentum,
-    etc) of the ions that they originate from.
+    etc) of the ions that they originate from and performing a half-step
+    momentum push.
     """
     # Select the current batch
     i_batch = cuda.grid(1)
     if i_batch < N_batch:
-        copy_ionized_electrons_batch(
+        copy_and_push_ionized_electrons_batch(
             i_batch, batch_size, elec_old_Ntot, ion_Ntot,
             cumulative_n_ionized, ionized_from,
             i_level, store_electrons_per_level,
