@@ -94,7 +94,7 @@ def copy_ionized_electrons_cuda(
     elec_Ex, elec_Ey, elec_Ez, elec_Bx, elec_By, elec_Bz,
     ion_x, ion_y, ion_z, ion_inv_gamma,
     ion_ux, ion_uy, ion_uz, ion_w,
-    ion_Ex, ion_Ey, ion_Ez, ion_Bx, ion_By, ion_Bz ):
+    ion_Ex, ion_Ey, ion_Ez, ion_Bx, ion_By, ion_Bz, dt ):
     """
     Create the new electrons by copying the properties (position, momentum,
     etc) of the ions that they originate from.
@@ -111,4 +111,4 @@ def copy_ionized_electrons_cuda(
             elec_Ex, elec_Ey, elec_Ez, elec_Bx, elec_By, elec_Bz,
             ion_x, ion_y, ion_z, ion_inv_gamma,
             ion_ux, ion_uy, ion_uz, ion_w,
-            ion_Ex, ion_Ey, ion_Ez, ion_Bx, ion_By, ion_Bz )
+            ion_Ex, ion_Ey, ion_Ez, ion_Bx, ion_By, ion_Bz, dt )

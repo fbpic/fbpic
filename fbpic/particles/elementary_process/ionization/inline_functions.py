@@ -5,6 +5,12 @@ used in the ionization code.
 """
 import math
 
+from fbpic.particles.push.inline_functions import push_p_vay
+from scipy.constants import c, e, m_e
+
+econst_dt = -e/(m_e*c)
+bconst_dt = -0.5*e/m_e
+
 # ----------------------------
 # Function for field amplitude
 # ----------------------------
@@ -59,7 +65,7 @@ def copy_ionized_electrons_batch(
     elec_Ex, elec_Ey, elec_Ez, elec_Bx, elec_By, elec_Bz,
     ion_x, ion_y, ion_z, ion_inv_gamma,
     ion_ux, ion_uy, ion_uz, ion_w,
-    ion_Ex, ion_Ey, ion_Ez, ion_Bx, ion_By, ion_Bz ):
+    ion_Ex, ion_Ey, ion_Ez, ion_Bx, ion_By, ion_Bz, dt ):
     """
     Create the new electrons by copying the properties (position, momentum,
     etc) of the ions that they originate from.
@@ -92,20 +98,41 @@ def copy_ionized_electrons_batch(
 
         if create_electron:
             # Copy the ion data to the current electron_index
+
             elec_x[elec_index] = ion_x[ion_index]
             elec_y[elec_index] = ion_y[ion_index]
             elec_z[elec_index] = ion_z[ion_index]
-            elec_ux[elec_index] = ion_ux[ion_index]
-            elec_uy[elec_index] = ion_uy[ion_index]
-            elec_uz[elec_index] = ion_uz[ion_index]
-            elec_inv_gamma[elec_index] = ion_inv_gamma[ion_index]
+
             elec_w[elec_index] = ion_w[ion_index]
-            elec_Ex[elec_index] = ion_Ex[ion_index]
-            elec_Ey[elec_index] = ion_Ey[ion_index]
-            elec_Ez[elec_index] = ion_Ez[ion_index]
-            elec_Bx[elec_index] = ion_Bx[ion_index]
-            elec_By[elec_index] = ion_By[ion_index]
-            elec_Bz[elec_index] = ion_Bz[ion_index]
+
+            ux_i = ion_ux[ion_index]
+            uy_i = ion_uy[ion_index]
+            uz_i = ion_uz[ion_index]
+            inv_gamma_i = ion_inv_gamma[ion_index]
+
+            Ex = ion_Ex[ion_index]
+            Ey = ion_Ey[ion_index]
+            Ez = ion_Ez[ion_index]
+            Bx = ion_Bx[ion_index]
+            By = ion_By[ion_index]
+            Bz = ion_Bz[ion_index]
+
+            ux_f, uy_f, uz_f, inv_gamma_f = push_p_vay(
+                ux_i, uy_i, uz_i, inv_gamma_i,
+                Ex, Ey, Ez, Bx, By, Bz, econst_dt*dt, bconst_dt*dt
+            )
+
+            elec_ux[elec_index] = ux_f
+            elec_uy[elec_index] = uy_f
+            elec_uz[elec_index] = uz_f
+            elec_inv_gamma[elec_index] = inv_gamma_f
+
+            elec_Ex[elec_index] = Ex
+            elec_Ey[elec_index] = Ey
+            elec_Ez[elec_index] = Ez
+            elec_Bx[elec_index] = Bx
+            elec_By[elec_index] = By
+            elec_Bz[elec_index] = Bz
 
             # Update the electron_index
             elec_index += 1
