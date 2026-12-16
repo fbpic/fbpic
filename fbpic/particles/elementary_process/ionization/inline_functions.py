@@ -4,8 +4,6 @@ It defines inline functions that are compiled for both GPU and CPU, and
 used in the ionization code.
 """
 import math
-
-from fbpic.particles.push.inline_functions import push_p_vay
 from scipy.constants import c, e, m_e
 
 econst_dt = -e/(m_e*c)
@@ -117,11 +115,42 @@ def copy_ionized_electrons_batch(
             By = ion_By[ion_index]
             Bz = ion_Bz[ion_index]
 
-            ux_f, uy_f, uz_f, inv_gamma_f = push_p_vay(
-                ux_i, uy_i, uz_i, inv_gamma_i,
-                Ex, Ey, Ez, Bx, By, Bz, econst_dt*dt, bconst_dt*dt
-            )
 
+            econst, bconst = econst_dt*dt, bconst_dt*dt
+
+            # Get the magnetic rotation vector
+            taux = bconst*Bx
+            tauy = bconst*By
+            tauz = bconst*Bz
+            tau2 = taux**2 + tauy**2 + tauz**2
+
+            # Get the momenta at the half timestep
+            uxp = ux_i + econst*Ex \
+            + inv_gamma_i*( uy_i*tauz - uz_i*tauy )
+            uyp = uy_i + econst*Ey \
+            + inv_gamma_i*( uz_i*taux - ux_i*tauz )
+            uzp = uz_i + econst*Ez \
+            + inv_gamma_i*( ux_i*tauy - uy_i*taux )
+            sigma = 1 + uxp**2 + uyp**2 + uzp**2 - tau2
+            utau = uxp*taux + uyp*tauy + uzp*tauz
+
+            # Get the new 1./gamma
+            inv_gamma_f = math.sqrt(
+                2./( sigma + math.sqrt( sigma**2 + 4*(tau2 + utau**2 ) ) ) )
+
+            # Reuse the tau and utau arrays to save memory
+            tx = inv_gamma_f*taux
+            ty = inv_gamma_f*tauy
+            tz = inv_gamma_f*tauz
+            ut = inv_gamma_f*utau
+            s = 1./( 1 + tau2*inv_gamma_f**2 )
+
+            # Get the new u
+            ux_f = s*( uxp + tx*ut + uyp*tz - uzp*ty )
+            uy_f = s*( uyp + ty*ut + uzp*tx - uxp*tz )
+            uz_f = s*( uzp + tz*ut + uxp*ty - uyp*tx )
+
+            # copy u, gamma^-1 and EB
             elec_ux[elec_index] = ux_f
             elec_uy[elec_index] = uy_f
             elec_uz[elec_index] = uz_f
