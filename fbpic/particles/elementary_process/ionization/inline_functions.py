@@ -6,6 +6,7 @@ used in the ionization code.
 import math
 from scipy.constants import c, e, m_e
 
+# Field coefficients for pusher for an electron
 econst_dt = -e/(m_e*c)
 bconst_dt = -0.5*e/m_e
 
