@@ -116,7 +116,7 @@ def copy_ionized_electrons_batch(
             Bz = ion_Bz[ion_index]
 
 
-            econst, bconst = econst_dt*dt, bconst_dt*dt
+            econst, bconst = 0.5*econst_dt*dt, 0.5*bconst_dt*dt
 
             # Get the magnetic rotation vector
             taux = bconst*Bx
