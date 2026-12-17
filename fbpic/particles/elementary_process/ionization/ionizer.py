@@ -324,7 +324,7 @@ class Ionizer(object):
                     elec.Ex, elec.Ey, elec.Ez, elec.Bx, elec.By, elec.Bz,
                     ion.x, ion.y, ion.z, ion.inv_gamma,
                     ion.ux, ion.uy, ion.uz, ion.w,
-                    ion.Ex, ion.Ey, ion.Ez, ion.Bx, ion.By, ion.Bz )
+                    ion.Ex, ion.Ey, ion.Ez, ion.Bx, ion.By, ion.Bz, elec.dt )
 
             # If the electrons are tracked, generate new ids
             # (on GPU or GPU depending on `use_cuda`)
