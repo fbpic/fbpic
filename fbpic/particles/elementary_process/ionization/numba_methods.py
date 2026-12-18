@@ -12,11 +12,11 @@ from scipy.constants import c
 from fbpic.utils.threading import njit_parallel, prange
 # Import inline functions
 from .inline_functions import get_ionization_probability, \
-    get_E_amplitude, copy_ionized_electrons_batch
+    get_E_amplitude, copy_and_push_ionized_electrons_batch
 # Compile the inline functions for CPU
 get_ionization_probability = numba.njit(get_ionization_probability)
 get_E_amplitude = numba.njit(get_E_amplitude)
-copy_ionized_electrons_batch = numba.njit(copy_ionized_electrons_batch)
+copy_and_push_ionized_electrons_batch = numba.njit(copy_and_push_ionized_electrons_batch)
 
 @njit_parallel
 def ionize_ions_numba( N_batch, batch_size, Ntot,
@@ -83,7 +83,7 @@ def ionize_ions_numba( N_batch, batch_size, Ntot,
 
 
 @njit_parallel
-def copy_ionized_electrons_numba(
+def copy_and_push_ionized_electrons_numba(
     N_batch, batch_size, elec_old_Ntot, ion_Ntot,
     cumulative_n_ionized, ionized_from,
     i_level, store_electrons_per_level,
@@ -92,14 +92,15 @@ def copy_ionized_electrons_numba(
     elec_Ex, elec_Ey, elec_Ez, elec_Bx, elec_By, elec_Bz,
     ion_x, ion_y, ion_z, ion_inv_gamma,
     ion_ux, ion_uy, ion_uz, ion_w,
-    ion_Ex, ion_Ey, ion_Ez, ion_Bx, ion_By, ion_Bz ):
+    ion_Ex, ion_Ey, ion_Ez, ion_Bx, ion_By, ion_Bz, dt  ):
     """
     Create the new electrons by copying the properties (position, momentum,
-    etc) of the ions that they originate from.
+    etc) of the ions that they originate from and performing a half-step
+    momentum push.
     """
     #  Loop over batches of particles (in parallel, if threading is enabled)
     for i_batch in prange( N_batch ):
-        copy_ionized_electrons_batch(
+        copy_and_push_ionized_electrons_batch(
             i_batch, batch_size, elec_old_Ntot, ion_Ntot,
             cumulative_n_ionized, ionized_from,
             i_level, store_electrons_per_level,
@@ -108,7 +109,7 @@ def copy_ionized_electrons_numba(
             elec_Ex, elec_Ey, elec_Ez, elec_Bx, elec_By, elec_Bz,
             ion_x, ion_y, ion_z, ion_inv_gamma,
             ion_ux, ion_uy, ion_uz, ion_w,
-            ion_Ex, ion_Ey, ion_Ez, ion_Bx, ion_By, ion_Bz )
+            ion_Ex, ion_Ey, ion_Ez, ion_Bx, ion_By, ion_Bz, dt )
 
     return( elec_x, elec_y, elec_z, elec_inv_gamma,
         elec_ux, elec_uy, elec_uz, elec_w,

@@ -32,7 +32,7 @@ import numpy as np
 from scipy.constants import c, e, m_e, physical_constants
 from scipy.special import gamma
 from .read_atomic_data import get_ionization_energies
-from .numba_methods import ionize_ions_numba, copy_ionized_electrons_numba
+from .numba_methods import ionize_ions_numba, copy_and_push_ionized_electrons_numba
 from ..cuda_numba_utils import allocate_empty, reallocate_and_copy_old, \
                                 perform_cumsum_2d, generate_new_ids
 from ...spin.numba_methods import copy_ionized_electron_spin_numba
@@ -43,7 +43,7 @@ from fbpic.utils.printing import catch_gpu_memory_error
 if cuda_installed:
     import cupy
     from fbpic.utils.cuda import cuda_tpb_bpg_1d
-    from .cuda_methods import ionize_ions_cuda, copy_ionized_electrons_cuda
+    from .cuda_methods import ionize_ions_cuda, copy_and_push_ionized_electrons_cuda
     from ...spin.cuda_methods import copy_ionized_electron_spin_cuda
     from ...spin.cuda_numba_utils import random_point_sphere_gpu
 
@@ -302,7 +302,7 @@ class Ionizer(object):
             reallocate_and_copy_old( elec, use_cuda, old_Ntot, new_Ntot )
             # Create the new electrons from ionization (one thread per batch)
             if use_cuda:
-                copy_ionized_electrons_cuda[ batch_grid_1d, batch_block_1d ](
+                copy_and_push_ionized_electrons_cuda[ batch_grid_1d, batch_block_1d ](
                     N_batch, self.batch_size, old_Ntot, ion.Ntot,
                     cumulative_n_ionized, ionized_from,
                     i_level, self.store_electrons_per_level,
@@ -311,11 +311,11 @@ class Ionizer(object):
                     elec.Ex, elec.Ey, elec.Ez, elec.Bx, elec.By, elec.Bz,
                     ion.x, ion.y, ion.z, ion.inv_gamma,
                     ion.ux, ion.uy, ion.uz, ion.w,
-                    ion.Ex, ion.Ey, ion.Ez, ion.Bx, ion.By, ion.Bz )
+                    ion.Ex, ion.Ey, ion.Ez, ion.Bx, ion.By, ion.Bz, elec.dt )
                 # Mark the new electrons as unsorted
                 elec.sorted = False
             else:
-                copy_ionized_electrons_numba(
+                copy_and_push_ionized_electrons_numba(
                     N_batch, self.batch_size, old_Ntot, ion.Ntot,
                     cumulative_n_ionized, ionized_from,
                     i_level, self.store_electrons_per_level,
@@ -324,7 +324,7 @@ class Ionizer(object):
                     elec.Ex, elec.Ey, elec.Ez, elec.Bx, elec.By, elec.Bz,
                     ion.x, ion.y, ion.z, ion.inv_gamma,
                     ion.ux, ion.uy, ion.uz, ion.w,
-                    ion.Ex, ion.Ey, ion.Ez, ion.Bx, ion.By, ion.Bz )
+                    ion.Ex, ion.Ey, ion.Ez, ion.Bx, ion.By, ion.Bz, elec.dt )
 
             # If the electrons are tracked, generate new ids
             # (on GPU or GPU depending on `use_cuda`)
