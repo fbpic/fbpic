@@ -184,10 +184,6 @@ class SynchrotronRadiator(object):
                 self.theta_y_min, self.theta_y_max, self.d_theta_y,
                 spect_batch, rng_states_batch, self.radiation_data)
         else:
-            # Allocate array for the single particle spectral profile
-            spect_loc = allocate_empty( (self.N_omega,), self.use_cuda,
-                                        dtype=np.double )
-
             # radiation calculation (parallel loop over particle)
             gather_synchrotron_numba(
                 eon.Ntot,
@@ -199,7 +195,7 @@ class SynchrotronRadiator(object):
                 self.omega_ax, self.S_func_dx, self.S_func_data,
                 self.theta_x_min, self.theta_x_max, self.d_theta_x,
                 self.theta_y_min, self.theta_y_max, self.d_theta_y,
-                spect_loc, self.radiation_data)
+                self.radiation_data)
 
     def send_to_gpu( self ):
         """

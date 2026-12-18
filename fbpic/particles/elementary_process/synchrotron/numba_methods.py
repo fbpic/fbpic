@@ -8,8 +8,8 @@ It defines cuda methods that are used in calcualtion of synchrotron radiation.
 Apart from synthactic details, this file is very close to cuda_methods.py
 """
 
-from numba import jit, prange
-import random
+from numba import jit, njit
+import numpy as np
 import math
 from scipy.constants import c
 
@@ -22,7 +22,7 @@ get_angles = jit( get_angles, nopython=True )
 get_particle_radiation = jit( get_particle_radiation, nopython=True )
 get_linear_coefficients = jit( get_linear_coefficients, nopython=True  )
 
-@jit(cache=True, parallel=False, forceobj=True)
+@njit(cache=True, parallel=False)
 def gather_synchrotron_numba(
     N_tot,
     ux, uy, uz, Ex, Ey, Ez,
@@ -33,7 +33,7 @@ def gather_synchrotron_numba(
     omega_ax, SR_dxi, SR_xi_data,
     theta_x_min, theta_x_max, d_th_x,
     theta_y_min, theta_y_max, d_th_y,
-    spect_loc, radiation_data):
+    radiation_data):
     """
     Calculate spectral-angular density of the energy emitted by
     the particle and add it to the radiation data array.
@@ -97,13 +97,13 @@ def gather_synchrotron_numba(
     d_th_y: float
         Step of the `theta_y` angle axis
 
-    spect_loc: 1D array of floats
-        Array for spectral profile of the particle
-
     radiation_data: 3D array of floats
         Global radiation data
     """
-    for ip in prange( N_tot ):
+
+    spect_loc = np.empty_like(omega_ax)
+
+    for ip in range( N_tot ):
 
         if  (gamma_inv[ip] >= gamma_cutoff_inv):
             continue
@@ -113,8 +113,8 @@ def gather_synchrotron_numba(
         )
 
         theta_diffusion = 2**-1.5 * gamma_inv[ip]
-        theta_x += random.gauss(0, theta_diffusion)
-        theta_y += random.gauss(0, theta_diffusion)
+        theta_x += np.random.normal(0.0, theta_diffusion)
+        theta_y += np.random.normal(0.0, theta_diffusion)
 
         if   (theta_x >= theta_x_max) \
           or (theta_y >= theta_y_max) \
