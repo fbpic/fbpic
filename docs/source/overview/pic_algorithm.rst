@@ -118,6 +118,16 @@ on the algorithm and the artifacts that it avoids, see the `original article
 <http://www.sciencedirect.com/science/article/pii/S0010465516300224>`_
 of FBPIC (arxiv version `here <https://arxiv.org/abs/1507.04790>`_).
 
+At high azimuthal mode numbers, the radial Hankel transform can represent
+small currents near the axis by large Bessel coefficients that nearly cancel.
+Current smoothing can break this cancellation and amplify the noise.
+To limit this effect, pass ``use_nyquist_hankel=True`` to :any:`Simulation`.
+For each :math:`m>0`, FBPIC then fits the fields and sources in cylindrical
+volume using only radial wavenumbers :math:`k_\perp \leq \pi/\Delta r`.
+This does not reduce the number of azimuthal modes. It can discard radial
+structure that the original transform resolves, so check convergence by
+increasing ``Nr`` at fixed radius. The option is off by default.
+
 .. note::
 
   Thanks to the above algorithm, the field solver in

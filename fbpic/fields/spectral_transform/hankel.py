@@ -10,6 +10,7 @@ g(\nu) = 2 \pi \int_0^\infty f(r) J_p( 2 \pi \nu r) r dr
 f( r ) = 2 \pi \int_0^\infty g(\nu) J_p( 2 \pi \nu r) \nu d\nu d
 """
 import numpy as np
+from scipy.linalg import solve_triangular
 from scipy.special import jn, jn_zeros
 
 # Check if CUDA is available, then import CUDA functions
@@ -27,7 +28,8 @@ class DHT(object):
     Class that allows to perform the Discrete Hankel Transform.
     """
 
-    def __init__(self, p, m, Nr, Nz, rmax, use_cuda=False ):
+    def __init__(self, p, m, Nr, Nz, rmax, use_cuda=False,
+                 use_nyquist_hankel=False ):
         """
         Calculate the r (position) and nu (frequency) grid
         on which the transform will operate.
@@ -51,6 +53,9 @@ class DHT(object):
 
         use_cuda: bool, optional
         Whether to use the GPU for the Hankel transform
+
+        use_nyquist_hankel: bool, optional
+        For m > 0, fit only modes below or at the radial Nyquist frequency.
         """
         # Register whether to use the GPU.
         # If yes, initialize the corresponding cuda object
@@ -106,7 +111,10 @@ class DHT(object):
             # with the value kperp=0.
             # The normalization of this mode is arbitrary, and is chosen
             # so that the condition number of invM is close to 1
-            if p==m-1:
+            if p == m-1 and use_nyquist_hankel:
+                # Avoid underflow of rmax**(m+1) at high m in SI units.
+                self.invM[0, :] = (self.r/rmax)**(m-1) / (np.pi*rmax**2)
+            elif p==m-1:
                 self.invM[0, :] = self.r**(m-1) * 1./( np.pi * rmax**(m+1) )
             else:
                 self.invM[0, :] = 0.
@@ -115,7 +123,26 @@ class DHT(object):
 
         # Calculate the matrix M by inverting invM
         self.M = np.empty((Nr, Nr))
-        if m !=0 and p != m-1:
+        if use_nyquist_hankel and m != 0:
+            # Use the same positive roots for all three field components.
+            # k_perp <= pi/dr is equivalent to alpha <= pi*Nr.
+            keep = alphas <= np.pi*Nr
+            keep[0] = (p == m-1)
+            if not keep[1:].any():
+                raise ValueError('No positive radial mode below Nyquist for '
+                                 'm=%d. Increase Nr or reduce Nm.' % m)
+
+            # Minimize the residual in cylindrical volume (proportional
+            # to r dr). Scale the columns before the thin QR factorization.
+            weight = np.sqrt(self.r)
+            basis = weight[:, None] * self.invM[keep].T
+            scale = np.linalg.norm(basis, axis=0)
+            Q, R = np.linalg.qr(basis / scale)
+            # Keep the full spectral layout, with zero omitted coefficients.
+            self.M.fill(0.)
+            self.M[:, keep] = (weight[:, None] * solve_triangular(R, Q.T).T
+                               / scale)
+        elif m !=0 and p != m-1:
             self.M[:, 1:] = np.linalg.pinv( self.invM[1:,:] )
             self.M[:, 0] = 0.
         else:
