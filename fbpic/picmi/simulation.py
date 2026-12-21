@@ -41,7 +41,8 @@ class Simulation( PICMI_Simulation ):
     def init(self, kw):
 
         self.sim_kw = {}
-        for argname in ['use_ruyten_shapes', 'use_modified_volume']:
+        for argname in ['use_ruyten_shapes', 'use_modified_volume',
+                        'use_nyquist_hankel']:
             if f'fbpic_{argname}' in kw:
                 self.sim_kw[argname] = kw.pop(f'fbpic_{argname}')
 
