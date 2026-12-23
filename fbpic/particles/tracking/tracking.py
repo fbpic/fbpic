@@ -126,10 +126,10 @@ class ParticleTracker(object):
         else:
             local_id_max_list = comm.mpi_comm.allgather( local_id_max )
             global_id_max = max( local_id_max_list )
-        # Find the next_attibuted_id: has to be of the form
+        # Find the next_attributed_id: has to be of the form
         # comm.rank + n*self.id_step
         n = int( (global_id_max - comm.rank)/self.id_step ) + 1
-        self.next_attibuted_id = comm.rank + n*self.id_step
+        self.next_attributed_id = comm.rank + n*self.id_step
 
 if cuda_installed:
 
